@@ -747,6 +747,86 @@
         background-position: center;
       }
 
+      .meal-analysis {
+        display: grid;
+        gap: 12px;
+        padding: 14px;
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        background: #fbfbfa;
+      }
+
+      .meal-analysis h3 {
+        margin: 0;
+        font-size: 17px;
+      }
+
+      .analysis-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .analysis-box {
+        min-height: 72px;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: #fff;
+      }
+
+      .analysis-box span,
+      .confirm-row span {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 760;
+      }
+
+      .analysis-box strong {
+        display: block;
+        margin-top: 4px;
+        color: var(--ink);
+        font-size: 15px;
+      }
+
+      .warning-box {
+        padding: 12px;
+        border: 1px solid #e9c46a;
+        border-radius: 16px;
+        background: #fff7dc;
+        color: #5b4210;
+        font-size: 13px;
+        font-weight: 720;
+        line-height: 1.35;
+      }
+
+      .confirm-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 48px;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: #fff;
+      }
+
+      .confirm-row input {
+        width: 20px;
+        height: 20px;
+        flex: 0 0 auto;
+      }
+
+      .secondary {
+        min-height: 48px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: #fff;
+        color: var(--ink);
+        font-weight: 760;
+      }
+
       .routine-picker,
       .segmented {
         display: grid;
@@ -1210,7 +1290,36 @@
               <label for="mealPhoto">Foto de tu comida</label>
               <input id="mealPhoto" type="file" accept="image/*" required />
               <div class="photo-preview hidden" id="photoPreview"></div>
-              <button class="primary" type="submit">Guardar comida</button>
+              <div class="meal-analysis hidden" id="mealAnalysis">
+                <h3>Analisis nutricional</h3>
+                <div class="analysis-grid">
+                  <div class="analysis-box">
+                    <span>Alimento</span>
+                    <strong id="mealDetected">Pendiente</strong>
+                  </div>
+                  <div class="analysis-box">
+                    <span>Porcion</span>
+                    <strong id="mealPortion">Pendiente</strong>
+                  </div>
+                  <div class="analysis-box">
+                    <span>Confianza</span>
+                    <strong id="mealConfidence">Pendiente</strong>
+                  </div>
+                  <div class="analysis-box">
+                    <span>Estimacion</span>
+                    <strong id="mealEstimateText">-- kcal</strong>
+                  </div>
+                </div>
+                <label for="mealCaloriesInput">Calorias finales</label>
+                <input id="mealCaloriesInput" type="number" min="0" max="3000" step="1" inputmode="numeric" placeholder="0" />
+                <div class="warning-box hidden" id="mealWarning"></div>
+                <label class="confirm-row hidden" id="mealConfirmRow">
+                  <input id="mealConfirm" type="checkbox" />
+                  <span>Confirmo que revise la porcion y las calorias antes de guardar.</span>
+                </label>
+                <button class="secondary" type="button" id="cancelMeal">Cancelar</button>
+              </div>
+              <button class="primary" type="submit">Aceptar y guardar</button>
             </form>
           </section>
 
@@ -1289,6 +1398,29 @@
       ];
       const goodWords = ["leer", "lei­", "libro", "curso", "estudi", "ia", "aprender", "aprend", "meditar", "caminar", "agua", "dormir", "productivo", "proyecto", "disciplina"];
       const badWords = ["alcohol", "cerveza", "licor", "fumar", "no hice", "no entren", "comida mala", "chatarra", "atracon", "azucar", "desvelo", "dormi­ mal", "sedentario"];
+      const FOOD_RULES = [
+        { key: "manzana", label: "Manzana", aliases: ["manzana", "apple"], min: 50, max: 130, portion: "1 unidad normal", simple: true, fruit: true },
+        { key: "banana", label: "Banana", aliases: ["banana", "platano", "guineo"], min: 80, max: 140, portion: "1 unidad normal", simple: true, fruit: true },
+        { key: "naranja", label: "Naranja", aliases: ["naranja", "orange"], min: 45, max: 90, portion: "1 unidad normal", simple: true, fruit: true },
+        { key: "mandarina", label: "Mandarina", aliases: ["mandarina", "tangerine"], min: 35, max: 70, portion: "1 unidad normal", simple: true, fruit: true },
+        { key: "pera", label: "Pera", aliases: ["pera", "pear"], min: 70, max: 130, portion: "1 unidad normal", simple: true, fruit: true },
+        { key: "huevo", label: "Huevo", aliases: ["huevo", "egg"], min: 60, max: 90, portion: "1 huevo", simple: true, fruit: false },
+        { key: "pan", label: "Pan", aliases: ["pan", "bread"], min: 70, max: 180, portion: "1 pieza o 2 rebanadas", simple: true, fruit: false },
+        { key: "arroz", label: "Arroz", aliases: ["arroz", "rice"], min: 160, max: 260, portion: "1 taza cocida", simple: true, fruit: false },
+        { key: "pollo", label: "Pollo", aliases: ["pollo", "chicken"], min: 180, max: 350, portion: "1 porcion normal", simple: true, fruit: false },
+        { key: "carne", label: "Carne", aliases: ["carne", "beef", "steak"], min: 250, max: 500, portion: "1 porcion normal", simple: true, fruit: false },
+        { key: "ensalada", label: "Ensalada", aliases: ["ensalada", "salad"], min: 40, max: 250, portion: "1 plato normal", simple: true, fruit: false },
+        { key: "yogur", label: "Yogur", aliases: ["yogur", "yogurt"], min: 80, max: 180, portion: "1 vaso o envase", simple: true, fruit: false },
+        { key: "avena", label: "Avena", aliases: ["avena", "oatmeal", "oats"], min: 150, max: 350, portion: "1 bowl normal", simple: true, fruit: false },
+        { key: "leche", label: "Leche", aliases: ["leche", "milk"], min: 90, max: 160, portion: "1 vaso", simple: true, fruit: false },
+        { key: "cafe", label: "Cafe", aliases: ["cafe", "coffee"], min: 0, max: 50, portion: "1 taza sin azucar", simple: true, fruit: false }
+      ];
+      const MEAL_ANALYSIS_PROMPT = [
+        "Analiza la imagen de comida y responde como datos estructurados.",
+        "Incluye alimento_detectado, tamano_porcion, calorias_aproximadas, confianza y explicacion.",
+        "Valida contra rangos nutricionales razonables antes de permitir guardar.",
+        "Si el alimento es simple o fruta individual, no aceptes calorias absurdas sin confirmacion manual."
+      ].join(" ");
 
       let db = { weights: [], meals: [], exercises: [], habits: [], calories: [] };
       let currentUser = null;
@@ -1297,6 +1429,7 @@
       let pendingPhoto = "";
       let pendingMealFile = null;
       let pendingMealCalories = 0;
+      let pendingMealAnalysis = null;
       let weightDigits = "";
       const $ = (selector) => document.querySelector(selector);
       const $$ = (selector) => Array.from(document.querySelectorAll(selector));
@@ -1582,10 +1715,26 @@
           const file = event.target.files && event.target.files[0];
           if (!file) return;
           pendingMealFile = file;
-          pendingMealCalories = estimateMealCalories(file);
+          pendingMealAnalysis = analyzeMealImage(file);
+          pendingMealCalories = pendingMealAnalysis.calories;
           pendingPhoto = await fileToDataUrl(file);
           $("#photoPreview").style.backgroundImage = `url(${pendingPhoto})`;
           $("#photoPreview").classList.remove("hidden");
+          renderMealAnalysis(pendingMealAnalysis);
+        });
+
+        $("#mealCaloriesInput").addEventListener("input", () => {
+          if (!pendingMealAnalysis) return;
+          const calories = Number($("#mealCaloriesInput").value);
+          const revised = validateMealCalories({ ...pendingMealAnalysis, calories });
+          pendingMealAnalysis = revised;
+          pendingMealCalories = revised.calories;
+          renderMealAnalysis(revised, true);
+        });
+
+        $("#cancelMeal").addEventListener("click", () => {
+          resetMealForm();
+          toast("Comida cancelada.");
         });
 
         $("#mealForm").addEventListener("submit", async (event) => {
@@ -1594,15 +1743,28 @@
             toast("Primero registra tu peso de la manana.");
             return;
           }
-          if (!pendingPhoto) return;
+          if (!pendingPhoto || !pendingMealAnalysis) return;
+          const calories = Number($("#mealCaloriesInput").value);
+          const analysis = validateMealCalories({ ...pendingMealAnalysis, calories });
+          renderMealAnalysis(analysis, true);
+          if (!Number.isFinite(analysis.calories) || analysis.calories < 0) {
+            toast("Corrige las calorias antes de guardar.");
+            return;
+          }
+          if (analysis.needsConfirmation && !$("#mealConfirm").checked) {
+            toast("Confirma manualmente esta estimacion antes de guardar.");
+            return;
+          }
           const photo = pendingMealFile ? await uploadMealPhoto(pendingMealFile) : pendingPhoto;
-          await saveRecord("meals", { id: crypto.randomUUID(), kind: "meal", photo, calories: pendingMealCalories || 650, estimateMethod: "local-image-estimate", createdAt: nowIso() });
-          pendingPhoto = "";
-          pendingMealFile = null;
-          pendingMealCalories = 0;
-          $("#mealPhoto").value = "";
-          $("#photoPreview").classList.add("hidden");
-          $("#photoPreview").style.backgroundImage = "";
+          await saveRecord("meals", {
+            id: crypto.randomUUID(),
+            kind: "meal",
+            photo,
+            calories: Math.round(analysis.calories),
+            estimateMethod: buildMealEstimateSummary(analysis),
+            createdAt: nowIso()
+          });
+          resetMealForm();
           toast("Comida registrada. Jhoel gana +10 XP.");
           showView("homeView");
         });
@@ -1942,11 +2104,140 @@
         return (Number(digits) / 1000).toFixed(2);
       }
 
-      function estimateMealCalories(file) {
-        const sizeSignal = Math.min(260, Math.round((file.size || 0) / 18000));
+      function analyzeMealImage(file) {
+        const detected = detectFoodRule(file);
         const hour = new Date().getHours();
-        const base = hour < 11 ? 420 : hour < 17 ? 680 : 620;
-        return Math.max(250, Math.min(1100, base + sizeSignal));
+        const isLikelyMeal = hour >= 11 && hour <= 21;
+        const fallbackCalories = isLikelyMeal ? 650 : 350;
+        const base = detected
+          ? {
+              food: detected.label,
+              foodKey: detected.key,
+              portion: detected.portion,
+              calories: midpoint(detected.min, detected.max),
+              confidence: "alta",
+              explanation: `Rango aplicado: ${detected.min}-${detected.max} kcal para ${detected.portion}.`,
+              simple: detected.simple,
+              fruit: detected.fruit,
+              range: { min: detected.min, max: detected.max },
+              prompt: MEAL_ANALYSIS_PROMPT
+            }
+          : {
+              food: "Comida no identificada",
+              foodKey: "unknown",
+              portion: isLikelyMeal ? "1 plato normal estimado" : "porcion incierta",
+              calories: fallbackCalories,
+              confidence: "baja",
+              explanation: "Sin IA visual real en el HTML, la porcion queda como estimacion inicial editable.",
+              simple: false,
+              fruit: false,
+              range: { min: 0, max: 1200 },
+              prompt: MEAL_ANALYSIS_PROMPT
+            };
+        return validateMealCalories(base);
+      }
+
+      function detectFoodRule(file) {
+        const text = normalizeFoodText(file?.name || "");
+        return FOOD_RULES.find((rule) => rule.aliases.some((alias) => text.includes(normalizeFoodText(alias))));
+      }
+
+      function normalizeFoodText(value) {
+        return String(value)
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/[^a-z0-9]+/g, " ");
+      }
+
+      function validateMealCalories(analysis) {
+        const calories = Math.round(Number(analysis.calories));
+        const next = {
+          ...analysis,
+          calories,
+          warnings: [],
+          needsConfirmation: false
+        };
+        if (!Number.isFinite(calories) || calories < 0) {
+          next.confidence = "baja";
+          next.needsConfirmation = true;
+          next.warnings.push("Ingresa un valor valido de calorias.");
+          return next;
+        }
+        if (next.simple && next.range && (calories < next.range.min || calories > next.range.max)) {
+          next.confidence = "baja";
+          next.needsConfirmation = true;
+          next.warnings.push("La estimacion parece fuera de rango. Revisa la porcion o corrige manualmente.");
+        }
+        if (next.fruit && calories > 200) {
+          next.confidence = "baja";
+          next.needsConfirmation = true;
+          next.warnings.push("Fruta individual por encima de 200 kcal: posible error.");
+        }
+        if (next.simple && calories > 500) {
+          next.confidence = "baja";
+          next.needsConfirmation = true;
+          next.warnings.push("Alimento individual por encima de 500 kcal: confirma la porcion.");
+        }
+        if (!next.simple && calories > 1200) {
+          next.confidence = "baja";
+          next.needsConfirmation = true;
+          next.warnings.push("Comida completa por encima de 1200 kcal: confirma antes de guardar.");
+        }
+        if (!next.simple && next.foodKey === "unknown") {
+          next.confidence = "baja";
+          next.needsConfirmation = true;
+          next.warnings.push("Imagen ambigua: revisa las calorias antes de guardar.");
+        }
+        if (!next.needsConfirmation && next.confidence !== "media") next.confidence = "alta";
+        return next;
+      }
+
+      function renderMealAnalysis(analysis, preserveInput = false) {
+        $("#mealAnalysis").classList.remove("hidden");
+        $("#mealDetected").textContent = analysis.food;
+        $("#mealPortion").textContent = analysis.portion;
+        $("#mealConfidence").textContent = capitalize(analysis.confidence);
+        $("#mealEstimateText").textContent = `${Math.round(analysis.calories || 0)} kcal`;
+        if (!preserveInput) $("#mealCaloriesInput").value = Math.round(analysis.calories || 0);
+        const warnings = [...new Set(analysis.warnings || [])];
+        $("#mealWarning").textContent = warnings.join(" ");
+        $("#mealWarning").classList.toggle("hidden", warnings.length === 0);
+        $("#mealConfirmRow").classList.toggle("hidden", !analysis.needsConfirmation);
+        if (!analysis.needsConfirmation) $("#mealConfirm").checked = false;
+      }
+
+      function resetMealForm() {
+        pendingPhoto = "";
+        pendingMealFile = null;
+        pendingMealCalories = 0;
+        pendingMealAnalysis = null;
+        $("#mealPhoto").value = "";
+        $("#mealCaloriesInput").value = "";
+        $("#mealConfirm").checked = false;
+        $("#mealAnalysis").classList.add("hidden");
+        $("#mealWarning").classList.add("hidden");
+        $("#mealConfirmRow").classList.add("hidden");
+        $("#photoPreview").classList.add("hidden");
+        $("#photoPreview").style.backgroundImage = "";
+      }
+
+      function buildMealEstimateSummary(analysis) {
+        return [
+          "validated-local-image-estimate",
+          `food=${analysis.food}`,
+          `portion=${analysis.portion}`,
+          `confidence=${analysis.confidence}`,
+          `explanation=${analysis.explanation}`
+        ].join(" | ");
+      }
+
+      function midpoint(min, max) {
+        return Math.round((min + max) / 2);
+      }
+
+      function capitalize(value) {
+        return String(value || "").charAt(0).toUpperCase() + String(value || "").slice(1);
       }
 
       function signedInt(value) {
