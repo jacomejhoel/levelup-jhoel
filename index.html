@@ -1,0 +1,2079 @@
+﻿<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LevelUp Jhoel</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f7f7f5;
+        --ink: #141414;
+        --muted: #74716d;
+        --line: #e3e0d9;
+        --panel: rgba(255, 255, 255, 0.78);
+        --blue: #0a84ff;
+        --green: #25a870;
+        --red: #d65445;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Inter, Segoe UI, sans-serif;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          linear-gradient(180deg, rgba(255,255,255,.8), rgba(247,247,245,.98)),
+          radial-gradient(circle at 15% 10%, rgba(10,132,255,.12), transparent 32%),
+          var(--bg);
+        color: var(--ink);
+        letter-spacing: 0;
+      }
+      button, input, textarea { font: inherit; }
+      button { cursor: pointer; }
+
+      .app {
+        width: min(1120px, 100%);
+        min-height: 100vh;
+        margin: 0 auto;
+        padding: 24px;
+      }
+
+      .top {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 18px;
+        align-items: end;
+        margin-bottom: 18px;
+      }
+
+      .player-name {
+        margin: 0 0 6px;
+        color: var(--muted);
+        font-size: 15px;
+        font-weight: 700;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(54px, 9vw, 112px);
+        line-height: .86;
+        font-weight: 820;
+        letter-spacing: 0;
+      }
+
+      .xp-card {
+        min-width: min(360px, 100%);
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 28px;
+        background: rgba(255,255,255,.72);
+        box-shadow: 0 18px 55px rgba(20,20,20,.08);
+        backdrop-filter: blur(22px);
+      }
+
+      .xp-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        color: var(--muted);
+        font-size: 14px;
+        font-weight: 720;
+      }
+
+      .xp-track {
+        height: 12px;
+        margin-top: 12px;
+        border-radius: 999px;
+        background: #e8e5df;
+        overflow: hidden;
+      }
+
+      .xp-fill {
+        width: 0%;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, #0a84ff, #26c685);
+        transition: width 260ms ease;
+      }
+
+      .stage {
+        display: grid;
+        grid-template-columns: minmax(340px, 1fr) minmax(300px, 420px);
+        gap: 18px;
+        align-items: stretch;
+      }
+
+      .avatar-panel,
+      .actions-panel,
+      .screen {
+        border: 1px solid var(--line);
+        border-radius: 32px;
+        background: var(--panel);
+        box-shadow: 0 22px 65px rgba(20,20,20,.08);
+        backdrop-filter: blur(24px);
+      }
+
+      .avatar-panel {
+        position: sticky;
+        top: 18px;
+        min-height: 620px;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        overflow: hidden;
+      }
+
+      .avatar-status {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 20px 20px 0;
+      }
+
+      .avatar-status span {
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 730;
+      }
+
+      .avatar-status strong {
+        display: block;
+        margin-top: 4px;
+        font-size: 20px;
+      }
+
+      .avatar-world {
+        position: relative;
+        display: grid;
+        place-items: end center;
+        min-height: 470px;
+        padding: 28px 12px 0;
+      }
+
+      .avatar-world::before {
+        content: "";
+        position: absolute;
+        inset: auto 9% 32px;
+        height: 86px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(10,132,255,.18), rgba(20,20,20,.04) 64%, transparent 70%);
+        transform: scale(var(--aura, 1));
+        transition: transform 260ms ease, opacity 260ms ease;
+      }
+
+      .avatar {
+        --body: 1;
+        --aura: 1;
+        position: relative;
+        width: min(330px, 78vw);
+        height: 430px;
+        animation: breathe 3.2s ease-in-out infinite;
+        transform-origin: 50% 100%;
+      }
+
+      .aura-ring {
+        position: absolute;
+        left: 50%;
+        bottom: 72px;
+        width: 280px;
+        height: 280px;
+        border: 1px solid rgba(10,132,255,.22);
+        border-radius: 50%;
+        transform: translateX(-50%) scale(var(--aura, 1));
+        opacity: .72;
+        animation: pulse 2.6s ease-in-out infinite;
+      }
+
+      .head {
+        position: absolute;
+        left: 50%;
+        top: 56px;
+        width: 168px;
+        height: 176px;
+        border-radius: 49% 49% 48% 48%;
+        background:
+          radial-gradient(circle at 34% 34%, rgba(255,255,255,.22), transparent 20%),
+          linear-gradient(180deg, #edb99f, #cf8976);
+        transform: translateX(-50%);
+        z-index: 5;
+        box-shadow:
+          inset 0 -18px 24px rgba(110,54,45,.14),
+          0 18px 28px rgba(39,28,24,.14);
+      }
+
+      .head::before,
+      .head::after {
+        content: "";
+        position: absolute;
+        top: 60px;
+        width: 34px;
+        height: 7px;
+        border-radius: 999px;
+        background: #161616;
+        z-index: 13;
+      }
+
+      .head::before {
+        left: 31px;
+        transform: rotate(-7deg);
+      }
+
+      .head::after {
+        right: 31px;
+        transform: rotate(7deg);
+      }
+
+      .hair {
+        position: absolute;
+        left: 37px;
+        top: 4px;
+        width: 98px;
+        height: 36px;
+        border-radius: 48px 48px 16px 16px;
+        background: #161616;
+        transform: rotate(-2deg);
+        z-index: 6;
+      }
+
+      .cap {
+        position: absolute;
+        left: 50%;
+        top: -34px;
+        width: 174px;
+        height: 82px;
+        border-radius: 92px 92px 34px 34px;
+        background:
+          linear-gradient(180deg, #f4efe7 0 54%, #e2d8ca 55% 100%);
+        border: 2px solid rgba(0,0,0,.08);
+        transform: translateX(-50%) rotate(-2deg);
+        z-index: 12;
+        overflow: visible;
+        box-shadow: inset 0 10px 16px rgba(255,255,255,.7);
+      }
+
+      .cap .cap-seam {
+        display: none;
+      }
+
+      .cap::before {
+        content: "LA";
+        position: absolute;
+        left: 61px;
+        top: 18px;
+        color: #1c1c1c;
+        font-size: 30px;
+        font-weight: 900;
+        letter-spacing: -3px;
+      }
+
+      .cap::after {
+        content: "";
+        position: absolute;
+        left: 23px;
+        bottom: -21px;
+        width: 130px;
+        height: 34px;
+        border-radius: 0 0 90px 90px;
+        background: linear-gradient(180deg, #e8dfd3, #d9cdbc);
+        transform: rotate(1deg);
+        box-shadow: 0 12px 18px rgba(0,0,0,.1);
+      }
+
+      .glasses {
+        position: absolute;
+        left: 50%;
+        top: 69px;
+        width: 138px;
+        height: 50px;
+        transform: translateX(-50%);
+        z-index: 14;
+      }
+
+      .lens {
+        position: absolute;
+        width: 52px;
+        height: 52px;
+        border: 3px solid #2f2f2f;
+        border-radius: 50%;
+        background:
+          radial-gradient(circle at 38% 30%, rgba(255,255,255,.36), transparent 18%),
+          rgba(45,45,45,.1);
+      }
+
+      .lens.right { right: 0; }
+      .lens.left { left: 0; }
+      .bridge {
+        position: absolute;
+        left: 56px;
+        top: 24px;
+        width: 28px;
+        height: 3px;
+        background: #303030;
+      }
+
+      .face-line {
+        position: absolute;
+        left: 50%;
+        top: 126px;
+        width: 42px;
+        height: 14px;
+        border-bottom: 4px solid rgba(79,40,36,.42);
+        border-radius: 50%;
+        transform: translateX(-50%);
+        z-index: 14;
+      }
+
+      .face-line::before {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: -32px;
+        width: 13px;
+        height: 24px;
+        border-right: 3px solid rgba(105,55,48,.32);
+        border-radius: 50%;
+        transform: translateX(-50%) rotate(5deg);
+      }
+
+      .earring {
+        position: absolute;
+        right: 3px;
+        top: 94px;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #f8f8f8;
+        box-shadow: 0 0 0 2px rgba(0,0,0,.1);
+        z-index: 13;
+      }
+
+      .neck {
+        position: absolute;
+        left: 50%;
+        top: 214px;
+        width: 70px;
+        height: 52px;
+        border-radius: 0 0 28px 28px;
+        background: #c98473;
+        transform: translateX(-50%);
+        z-index: 3;
+      }
+
+      .chain {
+        position: absolute;
+        left: 50%;
+        top: 242px;
+        width: 108px;
+        height: 34px;
+        border-bottom: 8px dotted #d7c189;
+        border-radius: 50%;
+        transform: translateX(-50%);
+        z-index: 8;
+      }
+
+      .torso {
+        position: absolute;
+        left: 50%;
+        bottom: 52px;
+        width: calc(190px * var(--body));
+        height: 156px;
+        border-radius: 76px 76px 34px 34px;
+        background:
+          radial-gradient(circle at 50% 22%, rgba(255,255,255,.07), transparent 28%),
+          linear-gradient(180deg, #242424, #080808);
+        transform: translateX(-50%);
+        z-index: 2;
+        transition: width 260ms ease, border-radius 260ms ease;
+      }
+
+      .torso::before {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 2px;
+        width: 52px;
+        height: 54px;
+        background: #f6f1eb;
+        clip-path: polygon(0 0, 100% 0, 74% 100%, 50% 64%, 26% 100%);
+        transform: translateX(-50%);
+        opacity: var(--shirt, 0);
+        transition: opacity 260ms ease;
+      }
+
+      .arm {
+        position: absolute;
+        top: 254px;
+        width: 50px;
+        height: 126px;
+        border-radius: 999px;
+        background: linear-gradient(180deg, #1d1d1d, #090909);
+        z-index: 1;
+      }
+
+      .arm.left {
+        left: 60px;
+        transform: rotate(13deg);
+      }
+
+      .arm.right {
+        right: 60px;
+        transform: rotate(-13deg);
+      }
+
+      .phone {
+        position: absolute;
+        right: 92px;
+        top: 250px;
+        width: 50px;
+        height: 88px;
+        border-radius: 13px;
+        background: #1b1b1b;
+        border: 4px solid #3a3a3a;
+        z-index: 10;
+        transform: rotate(-4deg);
+      }
+
+      .phone::before {
+        content: "";
+        position: absolute;
+        right: 7px;
+        top: 7px;
+        width: 20px;
+        height: 20px;
+        border-radius: 8px;
+        background: #050505;
+        box-shadow: -14px 0 0 #050505, 0 18px 0 #050505;
+      }
+
+      .legs {
+        position: absolute;
+        left: 50%;
+        bottom: 0;
+        width: 138px;
+        height: 82px;
+        border-radius: 28px 28px 12px 12px;
+        background: linear-gradient(90deg, #ede3d4 0 48%, #ded3c5 52% 100%);
+        transform: translateX(-50%);
+        z-index: 1;
+      }
+
+      .rank-2 .avatar { --body: 1.08; --aura: 1.08; }
+      .rank-3 .avatar { --body: 1.16; --aura: 1.18; --shirt: 1; }
+      .rank-4 .avatar { --body: 1.24; --aura: 1.3; --shirt: 1; }
+      .rank-4 .glasses .lens { background: rgba(8,8,8,.72); border-color: #c5aa68; }
+
+      .avatar-caption {
+        padding: 0 20px 20px;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.4;
+        font-weight: 650;
+      }
+
+      .avatar-caption strong {
+        display: block;
+        margin-bottom: 4px;
+        color: var(--ink);
+        font-size: 19px;
+      }
+
+      .deficit-chip {
+        position: absolute;
+        right: 18px;
+        bottom: 18px;
+        min-width: 168px;
+        padding: 12px 14px;
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        background: rgba(255,255,255,.86);
+        box-shadow: 0 12px 30px rgba(20,20,20,.08);
+      }
+
+      .deficit-chip span {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 760;
+      }
+
+      .deficit-chip strong {
+        display: block;
+        margin-top: 4px;
+        font-size: 22px;
+        line-height: 1;
+      }
+
+      .actions-panel {
+        padding: 18px;
+      }
+
+      .action-list {
+        display: grid;
+        gap: 10px;
+      }
+
+      .action {
+        display: grid;
+        grid-template-columns: 48px 1fr auto;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        min-height: 82px;
+        border: 1px solid var(--line);
+        border-radius: 24px;
+        background: rgba(255,255,255,.72);
+        color: var(--ink);
+        text-align: left;
+        padding: 14px;
+        transition: opacity 160ms ease, transform 160ms ease, border-color 160ms ease;
+      }
+
+      .action:not(.locked):hover {
+        transform: translateY(-1px);
+      }
+
+      .action.locked {
+        opacity: .46;
+        cursor: not-allowed;
+      }
+
+      .action.complete {
+        border-color: rgba(37,168,112,.45);
+      }
+
+      .glyph {
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        border-radius: 18px;
+        background: #111;
+        color: #fff;
+        overflow: hidden;
+      }
+
+      .action .glyph {
+        display: grid;
+        place-items: center;
+        color: #fff;
+        font-size: 0;
+      }
+
+      .glyph svg {
+        width: 25px;
+        height: 25px;
+        stroke: #fff;
+        fill: none;
+        stroke-width: 2.35;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .action.complete .glyph {
+        background: var(--green);
+      }
+
+      .action.locked .glyph {
+        background: #343434;
+      }
+
+      .action span {
+        display: block;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .action .glyph svg {
+        display: block;
+        margin: auto;
+      }
+
+      .action strong {
+        display: block;
+        margin-top: 2px;
+        font-size: 20px;
+      }
+
+      .arrow {
+        color: var(--muted);
+        font-size: 28px;
+      }
+
+      .action-status {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 999px;
+        color: var(--muted);
+        font-size: 24px;
+        font-weight: 760;
+      }
+
+      .action.complete .action-status {
+        background: var(--green);
+        color: #fff;
+        font-size: 17px;
+      }
+
+      .action.locked .action-status {
+        color: #a9a49c;
+      }
+
+      .action.complete .arrow {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 999px;
+        background: var(--green);
+        color: #fff;
+        font-size: 17px;
+      }
+
+      .action.locked .arrow {
+        color: #a9a49c;
+      }
+
+      .screen {
+        margin-top: 14px;
+        padding: 18px;
+      }
+
+      .hidden { display: none !important; }
+
+      .screen-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      h2 { margin: 0; font-size: 26px; line-height: 1.05; }
+
+      .back {
+        width: 44px;
+        height: 44px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(255,255,255,.76);
+        font-size: 30px;
+      }
+
+      form {
+        display: grid;
+        gap: 14px;
+      }
+
+      label,
+      .routine-name {
+        color: var(--muted);
+        font-size: 14px;
+        font-weight: 720;
+      }
+
+      input,
+      textarea {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: #fbfbfa;
+        color: var(--ink);
+        outline: none;
+      }
+
+      input[type="number"],
+      textarea {
+        padding: 16px;
+      }
+
+      input[type="number"] {
+        font-size: 42px;
+        font-weight: 760;
+      }
+
+      .weight-meter {
+        position: relative;
+      }
+
+      .weight-meter input {
+        height: 92px;
+        padding: 18px 86px 18px 18px;
+        text-align: right;
+        font-size: 48px;
+        line-height: 1;
+        font-weight: 820;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0;
+      }
+
+      .weight-meter::after {
+        content: "kg";
+        position: absolute;
+        right: 22px;
+        top: 50%;
+        color: var(--muted);
+        font-size: 20px;
+        font-weight: 760;
+        transform: translateY(-50%);
+      }
+
+      input[type="file"] {
+        padding: 14px;
+      }
+
+      textarea {
+        min-height: 112px;
+        resize: vertical;
+      }
+
+      .primary {
+        min-height: 52px;
+        border: 0;
+        border-radius: 18px;
+        background: #111;
+        color: #fff;
+        font-weight: 760;
+      }
+
+      .photo-preview {
+        min-height: 190px;
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        background-size: cover;
+        background-position: center;
+      }
+
+      .routine-picker,
+      .segmented {
+        display: grid;
+        gap: 8px;
+      }
+
+      .routine-picker {
+        grid-template-columns: repeat(3, 1fr);
+        margin-bottom: 12px;
+      }
+
+      .day,
+      .choice {
+        min-height: 48px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(255,255,255,.72);
+        color: var(--muted);
+        font-weight: 740;
+      }
+
+      .day.active,
+      .choice.active {
+        background: #111;
+        border-color: #111;
+        color: #fff;
+      }
+
+      .day:disabled {
+        opacity: 1;
+        cursor: default;
+      }
+
+      .choice {
+        border-radius: 18px;
+      }
+
+      .dashboard-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+
+      .metric.wide {
+        grid-column: 1 / -1;
+      }
+
+      .deficit-card {
+        display: grid;
+        grid-template-columns: 132px 1fr;
+        gap: 16px;
+        align-items: center;
+      }
+
+      .donut {
+        width: 118px;
+        height: 118px;
+        border-radius: 50%;
+        background: conic-gradient(var(--green) var(--pct, 0%), #e8e5df 0);
+        display: grid;
+        place-items: center;
+      }
+
+      .donut::after {
+        content: attr(data-value);
+        display: grid;
+        place-items: center;
+        width: 78px;
+        height: 78px;
+        border-radius: 50%;
+        background: #fff;
+        color: var(--ink);
+        font-size: 18px;
+        font-weight: 820;
+      }
+
+      .bar-pair {
+        display: grid;
+        gap: 10px;
+      }
+
+      .bar-label {
+        display: flex;
+        justify-content: space-between;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 760;
+      }
+
+      .bar-track {
+        height: 10px;
+        border-radius: 999px;
+        background: #e8e5df;
+        overflow: hidden;
+      }
+
+      .bar-fill {
+        height: 100%;
+        width: var(--w, 0%);
+        border-radius: inherit;
+        background: #111;
+      }
+
+      .bar-fill.green {
+        background: var(--green);
+      }
+
+      .habit-combo {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 12px;
+      }
+
+      .habit-pill {
+        padding: 10px;
+        border-radius: 16px;
+        background: #f3f2ef;
+      }
+
+      .habit-pill b {
+        display: block;
+        font-size: 22px;
+      }
+
+      .report-button {
+        width: 100%;
+        min-height: 54px;
+        margin-top: 12px;
+        border: 0;
+        border-radius: 18px;
+        background: #111;
+        color: #fff;
+        font-weight: 780;
+      }
+
+      .metric {
+        min-height: 108px;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 24px;
+        background: rgba(255,255,255,.72);
+      }
+
+      .metric span {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 740;
+      }
+
+      .metric strong {
+        display: block;
+        margin-top: 12px;
+        font-size: 25px;
+      }
+
+      .metric p {
+        margin: 6px 0 0;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.35;
+      }
+
+      .timeline {
+        display: grid;
+        gap: 8px;
+        margin-top: 12px;
+      }
+
+      .timeline article {
+        padding: 14px;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        background: rgba(255,255,255,.7);
+      }
+
+      .timeline strong {
+        display: block;
+        margin-bottom: 4px;
+      }
+
+      .timeline span {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .toast {
+        position: fixed;
+        left: 20px;
+        right: 20px;
+        bottom: 20px;
+        max-width: 520px;
+        margin: 0 auto;
+        padding: 14px 16px;
+        border-radius: 18px;
+        background: rgba(17,17,17,.92);
+        color: #fff;
+        font-weight: 720;
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(12px);
+        transition: opacity 160ms ease, transform 160ms ease;
+      }
+
+      .toast.show {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .sync-pill {
+        position: fixed;
+        left: 16px;
+        bottom: 16px;
+        z-index: 20;
+        padding: 9px 12px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(255,255,255,.86);
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 760;
+        box-shadow: 0 10px 28px rgba(20,20,20,.08);
+      }
+
+      .auth-gate {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        display: grid;
+        place-items: center;
+        padding: 20px;
+        background: rgba(247,247,245,.92);
+        backdrop-filter: blur(22px);
+      }
+
+      .auth-gate.hidden {
+        display: none;
+      }
+
+      .auth-card {
+        width: min(420px, 100%);
+        padding: 22px;
+        border: 1px solid var(--line);
+        border-radius: 30px;
+        background: rgba(255,255,255,.88);
+        box-shadow: 0 24px 70px rgba(20,20,20,.14);
+      }
+
+      .auth-card h2 {
+        margin: 0 0 8px;
+        font-size: 34px;
+      }
+
+      .auth-card p {
+        margin: 0 0 18px;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.4;
+        font-weight: 650;
+      }
+
+      .auth-card form {
+        display: grid;
+        gap: 10px;
+      }
+
+      .auth-card input {
+        padding: 15px;
+        font-size: 16px;
+      }
+
+      .auth-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      .secondary {
+        min-height: 52px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: #fff;
+        color: #111;
+        font-weight: 760;
+      }
+
+      .signout-button {
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        z-index: 20;
+        padding: 9px 12px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(255,255,255,.86);
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 760;
+      }
+
+      @keyframes breathe {
+        0%, 100% { transform: translateY(0) scale(1); }
+        50% { transform: translateY(-8px) scale(1.012); }
+      }
+
+      @keyframes pulse {
+        0%, 100% { opacity: .4; transform: translateX(-50%) scale(var(--aura, 1)); }
+        50% { opacity: .78; transform: translateX(-50%) scale(calc(var(--aura, 1) + .05)); }
+      }
+
+      @media (max-width: 820px) {
+        .app { padding: 16px; }
+        .top { grid-template-columns: 1fr; }
+        .stage { grid-template-columns: 1fr; }
+        .avatar-panel {
+          position: relative;
+          top: auto;
+          min-height: auto;
+        }
+        .avatar-world {
+          min-height: 420px;
+        }
+        .actions-panel {
+          order: -1;
+        }
+      }
+
+      @media (max-width: 460px) {
+        .dashboard-grid { grid-template-columns: 1fr; }
+        .action { grid-template-columns: 44px 1fr auto; min-height: 74px; }
+        .glyph { width: 44px; height: 44px; }
+        .avatar { width: 270px; height: 410px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="auth-gate hidden" id="authGate">
+      <section class="auth-card">
+        <h2>Entrar como Jhoel</h2>
+        <p>Usa tu codigo secreto para vincular todos tus dispositivos al mismo perfil.</p>
+        <form id="authForm">
+          <label for="secretCode">Codigo secreto</label>
+          <input id="secretCode" type="password" inputmode="numeric" autocomplete="one-time-code" placeholder="030801" required />
+          <button class="primary" id="loginButton" type="submit">Entrar</button>
+        </form>
+      </section>
+    </div>
+
+    <div class="app" id="appRoot">
+      <header class="top">
+        <div>
+          <p class="player-name">Jugador: Jhoel</p>
+          <h1 id="levelTitle">Nivel 1</h1>
+        </div>
+        <section class="xp-card" aria-label="Progreso de jugador">
+          <div class="xp-row">
+            <span id="xpText">0 / 100 XP</span>
+            <span id="rankText">Base</span>
+          </div>
+          <div class="xp-track"><div class="xp-fill" id="xpFill"></div></div>
+        </section>
+      </header>
+
+      <main class="stage">
+        <section class="avatar-panel" aria-label="Avatar de Jhoel">
+          <div class="avatar-status">
+            <div>
+              <span>Estado fisico</span>
+              <strong id="bodyState">Construyendo base</strong>
+            </div>
+            <div>
+              <span>Racha</span>
+              <strong id="streakText">0 dias</strong>
+            </div>
+          </div>
+
+          <div class="avatar-world">
+            <div class="avatar" id="avatar">
+              <div class="aura-ring"></div>
+              <div class="arm left"></div>
+              <div class="arm right"></div>
+              <div class="legs"></div>
+              <div class="torso"></div>
+              <div class="neck"></div>
+              <div class="chain"></div>
+              <div class="head">
+                <div class="hair"></div>
+                <div class="cap"></div>
+                <div class="glasses">
+                  <div class="lens left"></div>
+                  <div class="bridge"></div>
+                  <div class="lens right"></div>
+                </div>
+                <div class="face-line"></div>
+                <div class="earring"></div>
+              </div>
+              <div class="phone"></div>
+            </div>
+          </div>
+
+          <p class="avatar-caption">
+            <strong id="avatarMood">Jhoel esta listo.</strong>
+            <span id="avatarNote">Registra tu dia para que el avatar suba de nivel contigo.</span>
+          </p>
+          <div class="deficit-chip">
+            <span>Deficit calorico</span>
+            <strong id="deficitChip">-- kcal</strong>
+          </div>
+        </section>
+
+        <section>
+          <div class="actions-panel" id="homeView">
+            <div class="action-list">
+              <button class="action" id="weightAction" data-action="weight" data-view="weightView">
+                <span class="glyph">kg</span>
+                <span><span>Diario</span><strong>Registrar Peso</strong></span>
+                <span class="arrow">></span>
+              </button>
+              <button class="action" id="mealAction" data-action="meal" data-view="mealView">
+                <span class="glyph">O</span>
+                <span><span>Foto</span><strong>Registrar Comidas</strong></span>
+                <span class="arrow">></span>
+              </button>
+              <button class="action" id="exerciseAction" data-action="exercise" data-view="exerciseView">
+                <span class="glyph">OK</span>
+                <span><span>Rutina</span><strong>Registrar Ejercicio</strong></span>
+                <span class="arrow">></span>
+              </button>
+              <button class="action" id="habitAction" data-action="habit" data-view="habitView">
+                <span class="glyph">+</span>
+                <span><span>Bueno o malo</span><strong>Registrar Habitos</strong></span>
+                <span class="arrow">></span>
+              </button>
+              <button class="action" id="caloriesAction" data-action="calories" data-view="caloriesView">
+                <span class="glyph">cal</span>
+                <span><span>Noche</span><strong>Registrar Calorias</strong></span>
+                <span class="arrow">></span>
+              </button>
+              <button class="action" id="dashboardAction" data-action="dashboard" data-view="dashboardView">
+                <span class="glyph">D</span>
+                <span><span>Domingo</span><strong>Dashboard</strong></span>
+                <span class="arrow">></span>
+              </button>
+            </div>
+          </div>
+
+          <section class="screen hidden" id="weightView">
+            <div class="screen-bar"><button class="back" data-back><</button><h2>Registrar Peso</h2></div>
+            <form id="weightForm">
+              <label for="weightInput">Peso en kg</label>
+              <div class="weight-meter">
+                <input id="weightInput" type="text" inputmode="numeric" placeholder="00.00" required />
+              </div>
+              <button class="primary" type="submit">Guardar peso</button>
+            </form>
+          </section>
+
+          <section class="screen hidden" id="mealView">
+            <div class="screen-bar"><button class="back" data-back><</button><h2>Registrar Comida</h2></div>
+            <form id="mealForm">
+              <label for="mealPhoto">Foto de tu comida</label>
+              <input id="mealPhoto" type="file" accept="image/*" required />
+              <div class="photo-preview hidden" id="photoPreview"></div>
+              <button class="primary" type="submit">Guardar comida</button>
+            </form>
+          </section>
+
+          <section class="screen hidden" id="exerciseView">
+            <div class="screen-bar"><button class="back" data-back><</button><h2>Registrar Ejercicio</h2></div>
+            <div class="routine-picker" id="routinePicker"></div>
+            <form id="exerciseForm">
+              <p class="routine-name" id="routineName"></p>
+              <div class="segmented" id="exerciseOptions"></div>
+              <button class="primary" type="submit">Guardar rutina</button>
+            </form>
+          </section>
+
+          <section class="screen hidden" id="habitView">
+            <div class="screen-bar"><button class="back" data-back><</button><h2>Registrar Habito</h2></div>
+            <form id="habitForm">
+              <label for="habitInput">Escribe lo que hiciste</label>
+              <textarea id="habitInput" placeholder="Lei­ 20 paginas, tome alcohol, hice un curso..." required></textarea>
+              <button class="primary" type="submit">Guardar habito</button>
+            </form>
+          </section>
+
+          <section class="screen hidden" id="caloriesView">
+            <div class="screen-bar"><button class="back" data-back><</button><h2>Registrar Calorias</h2></div>
+            <form id="caloriesForm">
+              <label for="caloriesInput">Calorias quemadas hoy</label>
+              <input id="caloriesInput" type="number" min="0" max="10000" step="1" inputmode="numeric" placeholder="2450" required />
+              <button class="primary" type="submit">Guardar calorias</button>
+            </form>
+          </section>
+
+          <section class="screen hidden" id="dashboardView">
+            <div class="screen-bar"><button class="back" data-back><</button><h2>Dashboard</h2></div>
+            <div class="dashboard-grid" id="dashboardGrid"></div>
+            <div class="timeline" id="timeline"></div>
+            <button class="report-button" id="reportButton" type="button">Descargar reporte</button>
+          </section>
+        </section>
+      </main>
+    </div>
+
+    <div class="toast" id="toast"></div>
+    <div class="sync-pill" id="syncStatus">Conectando Supabase...</div>
+    <button class="signout-button hidden" id="signoutButton" type="button">Salir</button>
+
+    <script>
+      const STORES = ["weights", "meals", "exercises", "habits", "calories"];
+      const SUPABASE_URL = "https://awkyocmreerkhcunscyy.supabase.co";
+      const SUPABASE_KEY = "sb_publishable_p59NPsmJMbOJakdHRV9LuA_nsjjkdtT";
+      const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      const SECRET_CODE = "030801";
+      const PROFILE_KEY = "jhoel-030801";
+      const routines = {
+        1: { label: "Lunes", name: "Cargas con peso + piscina" },
+        2: { label: "Martes", name: "Cargas con peso + piscina" },
+        3: { label: "Miercoles", name: "Cargas con peso + piscina" },
+        4: { label: "Jueves", name: "Caminata con perros" },
+        5: { label: "Viernes", name: "Cargas con peso + piscina" },
+        6: { label: "Sabado", name: "Cargas con peso + piscina" },
+        0: { label: "Domingo", name: "Libre" }
+      };
+      const normalOptions = [
+        { value: "total", label: "Total: cargas + piscina", xp: 35 },
+        { value: "weights", label: "Parcial: solo cargas", xp: 22 },
+        { value: "pool", label: "Parcial: solo piscina", xp: 18 },
+        { value: "none", label: "Nula", xp: -20 }
+      ];
+      const walkOptions = [
+        { value: "total", label: "Caminata completa", xp: 24 },
+        { value: "partial", label: "Caminata parcial", xp: 12 },
+        { value: "none", label: "Nula", xp: -12 }
+      ];
+      const freeOptions = [
+        { value: "rest", label: "Descanso libre", xp: 8 },
+        { value: "active", label: "Actividad extra", xp: 25 }
+      ];
+      const goodWords = ["leer", "lei­", "libro", "curso", "estudi", "ia", "aprender", "aprend", "meditar", "caminar", "agua", "dormir", "productivo", "proyecto", "disciplina"];
+      const badWords = ["alcohol", "cerveza", "licor", "fumar", "no hice", "no entren", "comida mala", "chatarra", "atracon", "azucar", "desvelo", "dormi­ mal", "sedentario"];
+
+      let db = { weights: [], meals: [], exercises: [], habits: [], calories: [] };
+      let currentUser = null;
+      let selectedDay = new Date().getDay();
+      let selectedExercise = null;
+      let pendingPhoto = "";
+      let pendingMealFile = null;
+      let pendingMealCalories = 0;
+      let weightDigits = "";
+      const $ = (selector) => document.querySelector(selector);
+      const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+
+      document.addEventListener("DOMContentLoaded", async () => {
+        renderActionIcons();
+        bindNavigation();
+        bindForms();
+        bindAuth();
+        renderRoutinePicker();
+        refresh();
+        $("#reportButton").addEventListener("click", openReport);
+        await bootAuth();
+      });
+
+      async function loadDb() {
+        setSyncStatus("Sincronizando...");
+        const entries = await Promise.all(STORES.map(async (store) => [store, await readStore(store)]));
+        const nextDb = Object.fromEntries(entries);
+        setSyncStatus(`Supabase conectado  -  ${getRecordCount(nextDb)} registros`);
+        return nextDb;
+      }
+
+      async function saveRecord(store, record) {
+        try {
+          await addRecord(store, record);
+          db[store].push(record);
+          setSyncStatus(`Guardado en Supabase  -  ${getRecordCount(db)} registros`);
+          refresh();
+        } catch (error) {
+          console.error(error);
+          const message = error?.message || error?.details || "Error desconocido";
+          setSyncStatus(`Error: ${message}`);
+          toast(`No se guardo: ${message}`);
+          throw error;
+        }
+      }
+
+      async function bootAuth() {
+        localStorage.removeItem("levelup-secret-ok");
+        currentUser = null;
+        showAuthGate();
+        setSyncStatus("Ingresa codigo secreto");
+      }
+
+      async function enterApp() {
+        hideAuthGate();
+        $("#signoutButton").classList.remove("hidden");
+        window.levelupUserId = currentUser.id;
+        window.levelupCheck = async () => {
+          db = await loadDb();
+          refresh();
+          return {
+            userId: currentUser.id,
+            weights: db.weights.length,
+            meals: db.meals.length,
+            exercises: db.exercises.length,
+            habits: db.habits.length,
+            calories: db.calories.length,
+            total: getRecordCount(db)
+          };
+        };
+        db = await loadDb();
+        refresh();
+        subscribeRealtime();
+        setSyncStatus(`Perfil Jhoel  -  ${getRecordCount(db)} registros`);
+      }
+
+      function bindAuth() {
+        $("#authForm").addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const code = $("#secretCode").value.trim();
+          if (code !== SECRET_CODE) {
+            toast("Código incorrecto.");
+            setSyncStatus("Código incorrecto");
+            return;
+          }
+          currentUser = { id: PROFILE_KEY, email: "Jhoel" };
+          await enterApp();
+          toast("Perfil Jhoel vinculado.");
+        });
+        $("#signoutButton").addEventListener("click", () => {
+          currentUser = null;
+          db = { weights: [], meals: [], exercises: [], habits: [], calories: [] };
+          refresh();
+          $("#signoutButton").classList.add("hidden");
+          showAuthGate();
+          setSyncStatus("Código cerrado");
+        });
+      }
+      function showAuthGate() {
+        $("#authGate").classList.remove("hidden");
+      }
+
+      function hideAuthGate() {
+        $("#authGate").classList.add("hidden");
+      }
+
+      async function readStore(store) {
+        const { data, error } = await supabaseClient
+          .from(store)
+          .select("*")
+          .eq("profile_key", PROFILE_KEY)
+          .order("created_at", { ascending: true });
+        if (error) {
+          setSyncStatus("Error al leer datos");
+          throw error;
+        }
+        return (data || []).map(fromSupabaseRecord);
+      }
+
+      async function addRecord(store, record) {
+        if (!currentUser.id) {
+          throw new Error("Código secreto no validado.");
+        }
+        const payload = toSupabaseRecord(record);
+        const { error } = await supabaseClient.from(store).insert(payload);
+        if (error) {
+          setSyncStatus("Error al guardar");
+          throw error;
+        }
+        setSyncStatus("Guardado en Supabase");
+      }
+
+      function toSupabaseRecord(record) {
+        const { createdAt, estimateMethod, ...rest } = record;
+        return {
+          ...rest,
+          profile_key: PROFILE_KEY,
+          created_at: createdAt || nowIso(),
+          estimate_method: estimateMethod || record.estimate_method || null
+        };
+      }
+
+      function fromSupabaseRecord(record) {
+        const { created_at, user_id, profile_key, estimate_method, ...rest } = record;
+        return {
+          ...rest,
+          createdAt: created_at,
+          estimateMethod: estimate_method
+        };
+      }
+
+      function subscribeRealtime() {
+        STORES.forEach((store) => {
+          supabaseClient
+            .channel(`levelup-${store}`)
+            .on("postgres_changes", { event: "INSERT", schema: "public", table: store }, async () => {
+              db = await loadDb();
+              refresh();
+            })
+            .subscribe();
+        });
+      }
+
+      function setSyncStatus(message) {
+        const status = $("#syncStatus");
+        if (status) status.textContent = message;
+      }
+
+      function getRecordCount(source = db) {
+        return STORES.reduce((total, store) => total + (source[store].length || 0), 0);
+      }
+
+      function bindNavigation() {
+        $$(".action").forEach((button) => button.addEventListener("click", () => {
+          const state = getActionState(button.dataset.action);
+          if (!currentUser) {
+            showAuthGate();
+            toast("Inicia sesion para guardar todo en tu usuario.");
+            return;
+          }
+          if (state.locked || state.complete) {
+            toast(state.message);
+            return;
+          }
+          if (button.dataset.action === "exercise") {
+            selectedDay = getTodayDay();
+            renderRoutinePicker();
+          }
+          showView(button.dataset.view);
+        }));
+        $$("[data-back]").forEach((button) => button.addEventListener("click", () => showView("homeView")));
+      }
+
+      function renderActionIcons() {
+        const icons = {
+          weight: '<svg viewBox="0 0 24 24"><path d="M7 20h10"/><path d="M6 20 4 8h16l-2 12"/><path d="M9 8a3 3 0 0 1 6 0"/><path d="M12 12v3"/></svg>',
+          meal: '<svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 16 0"/><path d="M3 11h18"/><path d="M6 15h12"/><path d="M8 19h8"/></svg>',
+          exercise: '<svg viewBox="0 0 24 24"><path d="M6 7v10"/><path d="M18 7v10"/><path d="M3 9v6"/><path d="M21 9v6"/><path d="M6 12h12"/></svg>',
+          habit: '<svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>',
+          calories: '<svg viewBox="0 0 24 24"><path d="M12 3c2 3-1 4 2 7 1 1 3 3 3 6a5 5 0 0 1-10 0c0-3 2-5 3-6 2-2 0-4 2-7Z"/><path d="M12 15v4"/></svg>',
+          dashboard: '<svg viewBox="0 0 24 24"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 16v-5"/><path d="M12 16V8"/><path d="M16 16v-3"/></svg>'
+        };
+        $$(".action").forEach((button) => {
+          const glyph = button.querySelector(".glyph");
+          if (glyph && icons[button.dataset.action]) glyph.innerHTML = icons[button.dataset.action];
+        });
+      }
+
+      function renderActionStates() {
+        $$(".action").forEach((button) => {
+          const state = getActionState(button.dataset.action);
+          button.classList.toggle("locked", state.locked);
+          button.classList.toggle("complete", state.complete);
+          button.setAttribute("aria-disabled", state.locked || state.complete ? "true" : "false");
+          const status = button.querySelector(".action-status, .arrow");
+          if (status) status.textContent = state.complete ? "OK" : ">";
+        });
+      }
+
+      function getActionState(action) {
+        const weightDone = hasToday(db.weights);
+        const exerciseDone = hasToday(db.exercises);
+        const caloriesDone = hasToday(db.calories);
+        if (action === "weight") {
+          return weightDone
+            ? { complete: true, locked: true, message: "El peso de hoy ya esta completo." }
+            : { complete: false, locked: false, message: "" };
+        }
+        if (action === "meal") {
+          return weightDone
+            ? { complete: false, locked: false, message: "" }
+            : { complete: false, locked: true, message: "Primero registra tu peso de la manana." };
+        }
+        if (action === "exercise") {
+          if (!weightDone) return { complete: false, locked: true, message: "Primero registra tu peso de la manana." };
+          return exerciseDone
+            ? { complete: true, locked: true, message: "El ejercicio de hoy ya esta completo." }
+            : { complete: false, locked: false, message: "" };
+        }
+        if (action === "calories") {
+          if (caloriesDone) return { complete: true, locked: true, message: "Las calorias de hoy ya estan completas." };
+          if (!exerciseDone) return { complete: false, locked: true, message: "Primero registra tu ejercicio de hoy." };
+          if (!isNight()) return { complete: false, locked: true, message: "Las calorias se habilitan en la noche." };
+          return { complete: false, locked: false, message: "" };
+        }
+        return { complete: false, locked: false, message: "" };
+      }
+
+      function bindForms() {
+        $("#weightInput").addEventListener("keydown", (event) => {
+          if (/^\d$/.test(event.key)) {
+            event.preventDefault();
+            weightDigits = (weightDigits + event.key).slice(-6);
+            $("#weightInput").value = formatWeightDigits(weightDigits);
+          } else if (event.key === "Backspace") {
+            event.preventDefault();
+            weightDigits = weightDigits.slice(0, -1);
+            $("#weightInput").value = formatWeightDigits(weightDigits);
+          } else if (event.key !== "Tab" && event.key !== "Enter") {
+            event.preventDefault();
+          }
+        });
+
+        $("#weightInput").addEventListener("input", () => {
+          weightDigits = String($("#weightInput").value).replace(/\D/g, "").slice(-6);
+          $("#weightInput").value = formatWeightDigits(weightDigits);
+        });
+
+        $("#weightInput").addEventListener("blur", () => {
+          const parsed = parseWeightInput($("#weightInput").value);
+          if (Number.isFinite(parsed)) $("#weightInput").value = parsed.toFixed(2);
+        });
+
+        $("#weightForm").addEventListener("submit", async (event) => {
+          event.preventDefault();
+          if (hasToday(db.weights)) {
+            toast("El peso de hoy ya esta completo.");
+            showView("homeView");
+            return;
+          }
+          const value = parseWeightInput($("#weightInput").value);
+          if (!Number.isFinite(value)) return;
+          await saveRecord("weights", { id: crypto.randomUUID(), kind: "weight", value: round(value), createdAt: nowIso() });
+          $("#weightInput").value = "";
+          weightDigits = "";
+          toast("Peso guardado. Jhoel gana +12 XP.");
+          showView("homeView");
+        });
+
+        $("#mealPhoto").addEventListener("change", async (event) => {
+          const file = event.target.files && event.target.files[0];
+          if (!file) return;
+          pendingMealFile = file;
+          pendingMealCalories = estimateMealCalories(file);
+          pendingPhoto = await fileToDataUrl(file);
+          $("#photoPreview").style.backgroundImage = `url(${pendingPhoto})`;
+          $("#photoPreview").classList.remove("hidden");
+        });
+
+        $("#mealForm").addEventListener("submit", async (event) => {
+          event.preventDefault();
+          if (!hasToday(db.weights)) {
+            toast("Primero registra tu peso de la manana.");
+            return;
+          }
+          if (!pendingPhoto) return;
+          const photo = pendingMealFile ? await uploadMealPhoto(pendingMealFile) : pendingPhoto;
+          await saveRecord("meals", { id: crypto.randomUUID(), kind: "meal", photo, calories: pendingMealCalories || 650, estimateMethod: "local-image-estimate", createdAt: nowIso() });
+          pendingPhoto = "";
+          pendingMealFile = null;
+          pendingMealCalories = 0;
+          $("#mealPhoto").value = "";
+          $("#photoPreview").classList.add("hidden");
+          $("#photoPreview").style.backgroundImage = "";
+          toast("Comida registrada. Jhoel gana +10 XP.");
+          showView("homeView");
+        });
+
+        $("#exerciseForm").addEventListener("submit", async (event) => {
+          event.preventDefault();
+          if (hasToday(db.exercises)) {
+            toast("El ejercicio de hoy ya esta completo.");
+            showView("homeView");
+            return;
+          }
+          selectedDay = getTodayDay();
+          const chosen = getOptionsForDay(selectedDay).find((option) => option.value === selectedExercise) || getOptionsForDay(selectedDay)[0];
+          await saveRecord("exercises", { id: crypto.randomUUID(), kind: "exercise", day: selectedDay, routine: routines[selectedDay].name, status: chosen.value, label: chosen.label, xp: chosen.xp, createdAt: nowIso() });
+          toast(`Rutina guardada. ${formatXp(chosen.xp)}.`);
+          showView("homeView");
+        });
+
+        $("#habitForm").addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const text = $("#habitInput").value.trim();
+          if (!text) return;
+          const classification = classifyHabit(text);
+          await saveRecord("habits", { id: crypto.randomUUID(), kind: "habit", text, type: classification.type, xp: classification.xp, createdAt: nowIso() });
+          $("#habitInput").value = "";
+          toast(`${classification.label}. ${formatXp(classification.xp)}.`);
+          showView("homeView");
+        });
+
+        $("#caloriesForm").addEventListener("submit", async (event) => {
+          event.preventDefault();
+          if (!canRegisterCalories()) {
+            toast("Las calorias se registran en la noche despues del ejercicio.");
+            return;
+          }
+          if (hasToday(db.calories)) {
+            toast("Las calorias de hoy ya estan completas.");
+            showView("homeView");
+            return;
+          }
+          const value = Number($("#caloriesInput").value);
+          if (!Number.isFinite(value)) return;
+          await saveRecord("calories", { id: crypto.randomUUID(), kind: "calories", value: Math.round(value), createdAt: nowIso() });
+          $("#caloriesInput").value = "";
+          toast("Calorias quemadas registradas. +8 XP.");
+          showView("homeView");
+        });
+      }
+
+      function showView(id) {
+        ["homeView", "weightView", "mealView", "exerciseView", "habitView", "caloriesView", "dashboardView"].forEach((viewId) => {
+          const view = $(`#${viewId}`);
+          if (view) view.classList.toggle("hidden", viewId !== id);
+        });
+      }
+
+      function refresh() {
+        const xp = getTotalXp();
+        const level = Math.max(1, Math.floor(xp / 100) + 1);
+        const levelXp = ((xp % 100) + 100) % 100;
+        const rank = getRank(level);
+        $("#levelTitle").textContent = `Nivel ${level}`;
+        $("#xpText").textContent = `${levelXp} / 100 XP`;
+        $("#xpFill").style.width = `${levelXp}%`;
+        $("#rankText").textContent = rank.label;
+        $("#bodyState").textContent = rank.state;
+        $("#avatarMood").textContent = rank.mood;
+        $("#avatarNote").textContent = getAvatarNote();
+        $("#streakText").textContent = `${getStreak()} dias`;
+        $("#appRoot").classList.remove("rank-1", "rank-2", "rank-3", "rank-4");
+        $("#appRoot").classList.add(rank.className);
+        renderDeficitChip();
+        renderActionStates();
+        renderDashboard();
+      }
+
+      function getRank(level) {
+        if (level >= 8) return { className: "rank-4", label: "Elite", state: "Modo fuerte", mood: "Jhoel se ve mas solido." };
+        if (level >= 5) return { className: "rank-3", label: "En forma", state: "Progreso visible", mood: "Jhoel ya esta cambiando." };
+        if (level >= 3) return { className: "rank-2", label: "Activo", state: "Ganando ritmo", mood: "Jhoel esta tomando forma." };
+        return { className: "rank-1", label: "Base", state: "Construyendo base", mood: "Jhoel esta listo." };
+      }
+
+      function getAvatarNote() {
+        const today = new Date().toDateString();
+        const hasWeight = db.weights.some((item) => new Date(item.createdAt).toDateString() === today);
+        const hasExercise = db.exercises.some((item) => new Date(item.createdAt).toDateString() === today);
+        const hasCalories = db.calories.some((item) => new Date(item.createdAt).toDateString() === today);
+        if (!hasWeight) return "Empieza con el peso de hoy para activar el dia.";
+        if (!hasExercise && new Date().getDay() !== 0) return "Peso listo. Falta registrar tu entrenamiento.";
+        if (hasExercise && !hasCalories && isNight()) return "Entrenamiento listo. Cierra el dia con tus calorias quemadas.";
+        return "El avatar progresa con tus acciones reales.";
+      }
+
+      function renderDeficitChip() {
+        const stats = getCalorieStats(currentWeekItems(), true);
+        const value = stats.today.deficit;
+        $("#deficitChip").textContent = stats.today.burned ? `${signedInt(value)} kcal` : "-- kcal";
+      }
+
+      function renderRoutinePicker() {
+        selectedDay = getTodayDay();
+        $("#routinePicker").innerHTML = "";
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "day active";
+        button.textContent = `Hoy: ${routines[selectedDay].label}`;
+        button.disabled = true;
+        $("#routinePicker").appendChild(button);
+        renderExerciseOptions();
+      }
+
+      function renderExerciseOptions() {
+        selectedDay = getTodayDay();
+        const options = getOptionsForDay(selectedDay);
+        selectedExercise = options[0].value;
+        $("#routineName").textContent = routines[selectedDay].name;
+        $("#exerciseOptions").innerHTML = "";
+        options.forEach((option, index) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "choice";
+          button.textContent = option.label;
+          if (index === 0) button.classList.add("active");
+          button.addEventListener("click", () => {
+            selectedExercise = option.value;
+            $("#exerciseOptions").querySelectorAll("button").forEach((item) => item.classList.remove("active"));
+            button.classList.add("active");
+          });
+          $("#exerciseOptions").appendChild(button);
+        });
+      }
+
+      function renderDashboard() {
+        const week = currentWeekItems();
+        const lastWeight = db.weights.at(-1);
+        const firstWeekWeight = week.weights[0];
+        const delta = lastWeight && firstWeekWeight ? round(lastWeight.value - firstWeekWeight.value) : null;
+        const completedExercise = week.exercises.filter((item) => item.status === "total" || item.status === "active").length;
+        const positiveHabits = week.habits.filter((item) => item.type === "good").length;
+        const negativeHabits = week.habits.filter((item) => item.type === "bad").length;
+        const caloriesAverage = week.calories.length ? Math.round(week.calories.reduce((total, item) => total + item.value, 0) / week.calories.length) : 0;
+        const weekXp = [...week.weights.map(() => 12), ...week.meals.map(() => 10), ...week.calories.map(() => 8), ...week.exercises.map((item) => item.xp), ...week.habits.map((item) => item.xp)].reduce((a, b) => a + b, 0);
+        const balance = weekXp >= 130 && negativeHabits <= 2 ? "Mejora" : weekXp >= 60 ? "Mantenimiento" : "Retraso";
+        $("#dashboardGrid").innerHTML = [
+          metric("Balance", balance, `${formatXp(weekXp)} esta semana`),
+          metric("Peso", delta === null ? "Sin data" : `${signed(delta)} kg`, lastWeight ? `${lastWeight.value.toFixed(2)} kg actual` : "Registra tu peso"),
+          metric("Comidas", week.meals.length, "fotos registradas"),
+          metric("Ejercicio", `${completedExercise}/${week.exercises.length || 6}`, "sesiones fuertes"),
+          metric("Calorias", caloriesAverage ? caloriesAverage : "Sin data", caloriesAverage ? "promedio quemado" : "registra en la noche"),
+          metric("Habitos +", positiveHabits, "acciones de provecho"),
+          metric("Habitos -", negativeHabits, "acciones a reducir")
+        ].join("");
+        const latest = [...db.weights, ...db.meals, ...db.exercises, ...db.habits, ...db.calories].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 8);
+        $("#timeline").innerHTML = latest.length ? latest.map(timelineItem).join("") : "<article><strong>Sin actividad</strong><span>Empieza con un registro.</span></article>";
+      }
+
+      function metric(label, value, note) {
+        return `<article class="metric"><span>${label}</span><strong>${value}</strong><p>${note}</p></article>`;
+      }
+
+      function timelineItem(item) {
+        let title = "Registro";
+        if (item.kind === "calories") title = `${item.value} kcal quemadas`;
+        else if ("value" in item) title = `${item.value.toFixed(2)} kg`;
+        if ("photo" in item) title = "Comida registrada";
+        if ("routine" in item) title = item.label;
+        if ("text" in item) title = item.type === "bad" ? "Habito perjudicial" : "Habito positivo";
+        const note = "text" in item ? item.text : new Intl.DateTimeFormat("es", { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.createdAt));
+        return `<article><strong>${title}</strong><span>${note}</span></article>`;
+      }
+
+      function renderDashboard() {
+        const week = currentWeekItems();
+        const lastWeight = db.weights.at(-1);
+        const firstWeekWeight = week.weights[0];
+        const delta = lastWeight && firstWeekWeight ? round(lastWeight.value - firstWeekWeight.value) : null;
+        const completedExercise = week.exercises.filter((item) => item.status === "total" || item.status === "active").length;
+        const positiveHabits = week.habits.filter((item) => item.type === "good").length;
+        const negativeHabits = week.habits.filter((item) => item.type === "bad").length;
+        const calorieStats = getCalorieStats(week);
+        const weekXp = [...week.weights.map(() => 12), ...week.meals.map(() => 10), ...week.calories.map(() => 8), ...week.exercises.map((item) => item.xp), ...week.habits.map((item) => item.xp)].reduce((a, b) => a + b, 0);
+        const balance = weekXp >= 130 && negativeHabits <= 2 ? "Mejora" : weekXp >= 60 ? "Mantenimiento" : "Retraso";
+        $("#dashboardGrid").innerHTML = [
+          metric("Balance", balance, `${formatXp(weekXp)} esta semana`),
+          metric("Peso", lastWeight ? `${lastWeight.value.toFixed(2)} kg` : "Sin data", delta === null ? "se actualiza con cada registro" : `${signed(delta)} kg esta semana`),
+          deficitMetric(calorieStats),
+          metric("Comidas", week.meals.length, `${calorieStats.week.consumed} kcal estimadas`),
+          metric("Ejercicio", `${completedExercise}/${week.exercises.length || 6}`, "sesiones fuertes"),
+          habitMetric(positiveHabits, negativeHabits)
+        ].join("");
+        const latest = [...db.weights, ...db.meals, ...db.exercises, ...db.habits, ...db.calories].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 8);
+        $("#timeline").innerHTML = latest.length ? latest.map(timelineItem).join("") : "<article><strong>Sin actividad</strong><span>Empieza con un registro.</span></article>";
+      }
+
+      function metric(label, value, note, className = "") {
+        return `<article class="metric ${className}"><span>${label}</span><strong>${value}</strong><p>${note}</p></article>`;
+      }
+
+      function deficitMetric(stats) {
+        const burned = stats.week.burned;
+        const consumed = stats.week.consumed;
+        const deficit = stats.week.deficit;
+        const max = Math.max(burned, consumed, 1);
+        const burnedPct = Math.round((burned / max) * 100);
+        const consumedPct = Math.round((consumed / max) * 100);
+        const donutPct = Math.max(0, Math.min(100, Math.round((deficit / Math.max(burned, 1)) * 100)));
+        return `
+          <article class="metric wide deficit-card">
+            <div class="donut" style="--pct:${donutPct}%" data-value="${signedInt(deficit)}"></div>
+            <div>
+              <span>Deficit calorico</span>
+              <strong>${signedInt(deficit)} kcal</strong>
+              <p>Quemadas registradas menos consumidas estimadas por fotos.</p>
+              <div class="bar-pair">
+                <div>
+                  <div class="bar-label"><span>Quemadas</span><span>${burned} kcal</span></div>
+                  <div class="bar-track"><div class="bar-fill green" style="--w:${burnedPct}%"></div></div>
+                </div>
+                <div>
+                  <div class="bar-label"><span>Consumidas</span><span>${consumed} kcal</span></div>
+                  <div class="bar-track"><div class="bar-fill" style="--w:${consumedPct}%"></div></div>
+                </div>
+              </div>
+            </div>
+          </article>`;
+      }
+
+      function habitMetric(good, bad) {
+        return `
+          <article class="metric wide">
+            <span>Habitos</span>
+            <strong>${good + bad} registros</strong>
+            <p>Balance de acciones de provecho y acciones a reducir.</p>
+            <div class="habit-combo">
+              <div class="habit-pill"><span>Buenos</span><b>${good}</b></div>
+              <div class="habit-pill"><span>Malos</span><b>${bad}</b></div>
+            </div>
+          </article>`;
+      }
+
+      function getOptionsForDay(day) {
+        if (day === 4) return walkOptions;
+        if (day === 0) return freeOptions;
+        return normalOptions;
+      }
+
+      function getTodayDay() {
+        return new Date().getDay();
+      }
+
+      function classifyHabit(text) {
+        const value = text.toLowerCase();
+        const bad = badWords.some((word) => value.includes(word));
+        const good = goodWords.some((word) => value.includes(word));
+        if (bad && !good) return { type: "bad", xp: -18, label: "Habito perjudicial detectado" };
+        if (good || !bad) return { type: "good", xp: 18, label: "Habito positivo detectado" };
+        return { type: "neutral", xp: 4, label: "Habito neutro guardado" };
+      }
+
+      function currentWeekItems() {
+        const now = new Date();
+        const start = new Date(now);
+        start.setHours(0, 0, 0, 0);
+        start.setDate(now.getDate() - now.getDay());
+        const inWeek = (item) => new Date(item.createdAt) >= start;
+        return {
+          weights: db.weights.filter(inWeek),
+          meals: db.meals.filter(inWeek),
+          exercises: db.exercises.filter(inWeek),
+          habits: db.habits.filter(inWeek),
+          calories: db.calories.filter(inWeek)
+        };
+      }
+
+      function getTotalXp() {
+        return Math.max(0, db.weights.length * 12 + db.meals.length * 10 + db.calories.length * 8 + db.exercises.reduce((total, item) => total + item.xp, 0) + db.habits.reduce((total, item) => total + item.xp, 0));
+      }
+
+      function getStreak() {
+        const days = new Set([...db.weights, ...db.exercises, ...db.habits, ...db.calories].map((item) => new Date(item.createdAt).toDateString()));
+        let streak = 0;
+        const cursor = new Date();
+        while (days.has(cursor.toDateString())) {
+          streak += 1;
+          cursor.setDate(cursor.getDate() - 1);
+        }
+        return streak;
+      }
+
+      function hasToday(items) {
+        const today = new Date().toDateString();
+        return items.some((item) => new Date(item.createdAt).toDateString() === today);
+      }
+
+      function isNight() {
+        return new Date().getHours() >= 18;
+      }
+
+      function canRegisterCalories() {
+        return hasToday(db.exercises) && !hasToday(db.calories) && isNight();
+      }
+
+      function getCalorieStats(week = currentWeekItems()) {
+        const todayKey = new Date().toDateString();
+        const sum = (items, key = "value") => items.reduce((total, item) => total + (Number(item[key]) || 0), 0);
+        const todayMeals = db.meals.filter((item) => new Date(item.createdAt).toDateString() === todayKey);
+        const todayCalories = db.calories.filter((item) => new Date(item.createdAt).toDateString() === todayKey);
+        const weekConsumed = sum(week.meals, "calories");
+        const weekBurned = sum(week.calories);
+        const todayConsumed = sum(todayMeals, "calories");
+        const todayBurned = sum(todayCalories);
+        return {
+          week: { consumed: weekConsumed, burned: weekBurned, deficit: weekBurned - weekConsumed },
+          today: { consumed: todayConsumed, burned: todayBurned, deficit: todayBurned - todayConsumed }
+        };
+      }
+
+      function parseWeightInput(value) {
+        const clean = String(value).replace(/[^\d.,]/g, "").replace(",", ".");
+        if (!clean) return NaN;
+        if (clean.includes(".")) return Number(clean);
+        const gramsLike = Number(clean);
+        if (!Number.isFinite(gramsLike)) return NaN;
+        return gramsLike >= 1000 ? gramsLike / 1000 : gramsLike;
+      }
+
+      function formatWeightTyping(value) {
+        const digits = String(value).replace(/\D/g, "").slice(0, 6);
+        if (!digits) return "";
+        const number = Number(digits) / 1000;
+        return number.toFixed(2);
+      }
+
+      function formatWeightDigits(digits) {
+        if (!digits) return "";
+        return (Number(digits) / 1000).toFixed(2);
+      }
+
+      function estimateMealCalories(file) {
+        const sizeSignal = Math.min(260, Math.round((file.size || 0) / 18000));
+        const hour = new Date().getHours();
+        const base = hour < 11 ? 420 : hour < 17 ? 680 : 620;
+        return Math.max(250, Math.min(1100, base + sizeSignal));
+      }
+
+      function signedInt(value) {
+        const rounded = Math.round(value || 0);
+        return `${rounded > 0 ? "+" : ""}${rounded}`;
+      }
+
+      async function uploadMealPhoto(file) {
+        const extension = (file.name.split(".").pop() || "jpg").toLowerCase();
+        const path = `${PROFILE_KEY}/${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.${extension}`;
+        const { error } = await supabaseClient.storage.from("meal-photos").upload(path, file, {
+          cacheControl: "3600",
+          upsert: false
+        });
+        if (error) {
+          console.warn("Meal photo upload failed, saving local preview instead.", error);
+          setSyncStatus("Foto local: falta bucket meal-photos");
+          return pendingPhoto;
+        }
+        const { data } = supabaseClient.storage.from("meal-photos").getPublicUrl(path);
+        return data.publicUrl;
+      }
+
+      function openReport() {
+        const week = currentWeekItems();
+        const stats = getCalorieStats(week);
+        const level = Math.max(1, Math.floor(getTotalXp() / 100) + 1);
+        const good = week.habits.filter((item) => item.type === "good").length;
+        const bad = week.habits.filter((item) => item.type === "bad").length;
+        const latestWeight = db.weights.at(-1);
+        const firstWeight = week.weights[0];
+        const weightChange = latestWeight && firstWeight ? round(latestWeight.value - firstWeight.value) : null;
+        const rows = [
+          ["Nivel", level],
+          ["Peso actual", latestWeight ? `${latestWeight.value.toFixed(2)} kg` : "Sin data"],
+          ["Cambio semanal", weightChange === null ? "Sin data" : `${signed(weightChange)} kg`],
+          ["Comidas registradas", week.meals.length],
+          ["Calorias consumidas", `${stats.week.consumed} kcal`],
+          ["Calorias quemadas", `${stats.week.burned} kcal`],
+          ["Deficit calorico", `${signedInt(stats.week.deficit)} kcal`],
+          ["Ejercicios", week.exercises.length],
+          ["Habitos buenos", good],
+          ["Habitos malos", bad],
+          ["Racha", `${getStreak()} dias`]
+        ];
+        const verdict = stats.week.deficit > 0 && week.exercises.length >= 3 && bad <= 2 ? "Semana de mejora" : stats.week.deficit >= 0 ? "Semana estable" : "Semana a corregir";
+        const report = buildReportHtml(rows, verdict, stats);
+        const win = window.open("", "_blank");
+        if (!win) {
+          toast("Permite ventanas emergentes para abrir el reporte.");
+          return;
+        }
+        win.document.open();
+        win.document.write(report);
+        win.document.close();
+      }
+
+      function buildReportHtml(rows, verdict, stats) {
+        const today = new Intl.DateTimeFormat("es", { dateStyle: "full" }).format(new Date());
+        const rowHtml = rows.map(([label, value]) => `<tr><th>${label}</th><td>${value}</td></tr>`).join("");
+        const svgText = rows.map(([label, value], index) => `<text x="70" y="${190 + index * 34}" font-size="18" fill="#222">${label}: ${value}</text>`).join("");
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="1754" viewBox="0 0 1240 1754"><rect width="1240" height="1754" fill="#f7f7f5"/><text x="70" y="100" font-size="54" font-weight="800" fill="#111">Reporte LevelUp - Jhoel</text><text x="70" y="145" font-size="22" fill="#666">${today}</text><text x="70" y="1650" font-size="20" fill="#666">Deficit semanal: ${signedInt(stats.week.deficit)} kcal</text>${svgText}</svg>`;
+        const svgUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+        return `<!doctype html>
+          <html lang="es">
+            <head>
+              <meta charset="UTF-8" />
+              <title>Reporte LevelUp Jhoel</title>
+              <style>
+                @page { size: A4; margin: 0; }
+                body { margin: 0; background: #ddd; font-family: -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif; color: #111; }
+                .toolbar { position: sticky; top: 0; display: flex; gap: 10px; justify-content: center; padding: 12px; background: #111; }
+                button, a { border: 0; border-radius: 10px; padding: 10px 14px; background: #fff; color: #111; font-weight: 750; text-decoration: none; cursor: pointer; }
+                .page { width: 210mm; min-height: 297mm; margin: 18px auto; padding: 20mm; background: #f7f7f5; box-shadow: 0 12px 40px rgba(0,0,0,.18); }
+                h1 { margin: 0; font-size: 34px; letter-spacing: 0; }
+                .date { margin: 6px 0 24px; color: #666; font-weight: 650; }
+                .verdict { padding: 18px; border-radius: 18px; background: #111; color: #fff; font-size: 24px; font-weight: 800; }
+                table { width: 100%; margin-top: 20px; border-collapse: collapse; background: #fff; border-radius: 18px; overflow: hidden; }
+                th, td { padding: 13px 14px; border-bottom: 1px solid #e8e5df; text-align: left; font-size: 15px; }
+                th { color: #666; width: 48%; }
+                .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+                .box { padding: 16px; border-radius: 18px; background: #fff; }
+                .box span { color: #666; font-size: 12px; font-weight: 800; }
+                .box strong { display: block; margin-top: 8px; font-size: 25px; }
+                @media print { .toolbar { display: none; } body { background: #fff; } .page { margin: 0; box-shadow: none; } }
+              </style>
+            </head>
+            <body>
+              <div class="toolbar">
+                <button onclick="window.print()">Descargar PDF</button>
+                <a download="reporte-levelup-jhoel.svg" href="${svgUrl}">Descargar imagen</a>
+              </div>
+              <main class="page">
+                <h1>Reporte LevelUp - Jhoel</h1>
+                <div class="date">${today}</div>
+                <div class="verdict">${verdict}</div>
+                <div class="grid">
+                  <div class="box"><span>DEFICIT</span><strong>${signedInt(stats.week.deficit)} kcal</strong></div>
+                  <div class="box"><span>CONSUMIDAS</span><strong>${stats.week.consumed} kcal</strong></div>
+                  <div class="box"><span>QUEMADAS</span><strong>${stats.week.burned} kcal</strong></div>
+                  <div class="box"><span>REGISTROS</span><strong>${rows.length}</strong></div>
+                </div>
+                <table>${rowHtml}</table>
+              </main>
+            </body>
+          </html>`;
+      }
+
+      function fileToDataUrl(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function toast(message) {
+        $("#toast").textContent = message;
+        $("#toast").classList.add("show");
+        window.setTimeout(() => $("#toast").classList.remove("show"), 2200);
+      }
+
+      function nowIso() { return new Date().toISOString(); }
+      function round(value) { return Math.round(value * 100) / 100; }
+      function signed(value) { return `${value > 0 ? "+" : ""}${value.toFixed(2)}`; }
+      function formatXp(value) { return `${value >= 0 ? "+" : ""}${value} XP`; }
+    </script>
+  </body>
+</html>
